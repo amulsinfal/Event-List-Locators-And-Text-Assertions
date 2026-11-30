@@ -1,0 +1,81 @@
+const { test, expect } = require('@playwright/test');
+
+test('Verify filter actions, booking details', async ({ page }) => {
+
+    await page.goto('https://eventhub.rahulshettyacademy.com/login')
+
+    // Sign in and open the Events page from Browse Events.
+    const emailTextboxLocator = page.getByRole('textbox', { name: 'Email' });
+    await emailTextboxLocator.fill('johnDoe@email.com');
+    const passwordTextboxLocator = page.getByRole('textbox', { name: 'Password' });
+    await passwordTextboxLocator.fill('JohnDoe@123!');
+    const signButtonLocator = page.getByRole('button', { name: 'Sign In', exact: true })
+    await signButtonLocator.click();
+    const browserEventButton = page.getByText('Browse Events →');
+    await browserEventButton.click();
+
+    // Confirm the Upcoming Events heading is visible.
+    const upcommingEventText = page.getByText('Upcoming Events');
+    await expect(upcommingEventText).toBeVisible();
+
+    // Use several locator strategies on the filter area: 
+    // search for World, choose category Conference, and choose city Hyderabad.
+    const searchField = page.getByPlaceholder('Search events, venues…');
+    await searchField.fill('world')
+    const categoryDropDown = page.getByRole('combobox').first();
+    await categoryDropDown.selectOption('Conference');
+    const citiesDropDown = page.getByRole('combobox').nth(1);
+    await citiesDropDown.selectOption({ label: 'Hyderabad' });
+
+    // Work with the visible event cards: confirm at least one card matches, narrow to the card that shows World Tech Summit, and confirm exactly one match.
+    const eventCard = page.getByTestId('event-card');
+    await expect(eventCard).toHaveCount(1);
+    await expect(eventCard.filter({ hasText: 'World Tech Summit' })).toBeVisible();
+
+    // From that matching card, capture the event title, price text, and seats text.
+    // Event Title
+    const eventTitle = await eventCard.locator('h3').textContent();
+    console.log(`Event title: ${eventTitle}`);
+    // Event Cost
+    const eventCost = await eventCard.locator('p').textContent();
+    const finalEventCost = eventCost.replace(/[$,]/g,"");
+    console.log(`Event cost: ${finalEventCost}`);
+    //Event Seats
+    const eventSeats = await eventCard.getByText('seats left!').textContent();
+    const finalEventSeats = eventSeats.split(" ")[0];
+    console.log(`Event Available seats: ${finalEventSeats}`);
+
+    // Confirm the title is World Tech Summit, the price text contains $, 
+    // and the available seat count parsed from the seats text is greater than 0.
+    expect(eventTitle).toEqual('World Tech Summit');
+    expect(eventCost).toContain('$')
+    expect(parseInt(finalEventSeats)).toBeGreaterThan(0);
+
+    // From inside that same card only, open Book Now.
+    await eventCard.filter({ hasText: 'World Tech Summit' }).getByRole('link', { name: 'Book Now' }).click();
+
+    // Confirm the detail page URL contains /events/, the main heading matches the stored title, 
+    // and the price section matches the stored price text.
+    await expect(page).toHaveURL(/events/)
+    await expect(page.locator('h1').nth(0)).toHaveText(eventTitle)
+    await expect(page.getByText('seats')).toContainText(finalEventSeats)
+    const costOnDetailsPage = await page.getByRole('paragraph').filter({ hasText: '$' }).textContent();
+    const finalCostOnDetailsPage = costOnDetailsPage.replace(/[$,]/g,"");
+    expect(finalCostOnDetailsPage).toEqual(finalEventCost);
+
+    // Return to the Events list, clear filters back to all categories and cities, 
+    // and confirm at least three cards are visible.
+    await page.goBack();
+    await page.getByRole('button', { name: 'Clear Filters' }).click();
+    await expect(eventCard).toHaveCount(3);
+
+    // Compare the first, second, and last card titles: all must be non-empty, 
+    // and the first and last titles must differ.
+    await expect(eventCard.locator('h3').first()).not.toBeEmpty();
+    await expect(eventCard.locator('h3').nth(1)).not.toBeEmpty();
+    await expect(eventCard.locator('h3').last()).not.toBeEmpty();
+    const firstEventTitle = await eventCard.locator('h3').first().textContent();
+    const lastEventTitle = await eventCard.locator('h3').last().textContent();
+    expect(firstEventTitle).not.toEqual(lastEventTitle)
+
+})
