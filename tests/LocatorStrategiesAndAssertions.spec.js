@@ -1,14 +1,18 @@
 const { test, expect } = require('@playwright/test');
+require('dotenv').config();
 
 test('Verify filter actions, booking details', async ({ page }) => {
 
+    const email = process.env.EVENTHUB_EMAIL;
+    const password = process.env.EVENTHUB_PASSWORD;
+    
     await page.goto('https://eventhub.rahulshettyacademy.com/login')
 
     // Sign in and open the Events page from Browse Events.
     const emailTextboxLocator = page.getByRole('textbox', { name: 'Email' });
-    await emailTextboxLocator.fill('johnDoe@email.com');
+    await emailTextboxLocator.fill(email);
     const passwordTextboxLocator = page.getByRole('textbox', { name: 'Password' });
-    await passwordTextboxLocator.fill('JohnDoe@123!');
+    await passwordTextboxLocator.fill(password);
     const signButtonLocator = page.getByRole('button', { name: 'Sign In', exact: true })
     await signButtonLocator.click();
     const browserEventButton = page.getByText('Browse Events →');
@@ -38,7 +42,7 @@ test('Verify filter actions, booking details', async ({ page }) => {
     console.log(`Event title: ${eventTitle}`);
     // Event Cost
     const eventCost = await eventCard.locator('p').textContent();
-    const finalEventCost = eventCost.replace(/[$,]/g,"");
+    const finalEventCost = eventCost.replace(/[$,]/g, "");
     console.log(`Event cost: ${finalEventCost}`);
     //Event Seats
     const eventSeats = await eventCard.getByText('seats left!').textContent();
@@ -60,7 +64,7 @@ test('Verify filter actions, booking details', async ({ page }) => {
     await expect(page.locator('h1').nth(0)).toHaveText(eventTitle)
     await expect(page.getByText('seats')).toContainText(finalEventSeats)
     const costOnDetailsPage = await page.getByRole('paragraph').filter({ hasText: '$' }).textContent();
-    const finalCostOnDetailsPage = costOnDetailsPage.replace(/[$,]/g,"");
+    const finalCostOnDetailsPage = costOnDetailsPage.replace(/[$,]/g, "");
     expect(finalCostOnDetailsPage).toEqual(finalEventCost);
 
     // Return to the Events list, clear filters back to all categories and cities, 
