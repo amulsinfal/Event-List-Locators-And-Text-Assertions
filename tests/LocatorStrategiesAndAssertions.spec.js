@@ -74,7 +74,7 @@ test('Verify filter actions, booking details', async ({ page }) => {
     // and confirm at least three cards are visible.
     await page.goBack();
     await page.getByRole('button', { name: 'Clear Filters' }).click();
-    await expect(eventCard).toHaveCount(3);
+    expect(await eventCard.count()).toBeGreaterThanOrEqual(3);
 
     // Compare the first, second, and last card titles: all must be non-empty, 
     // and the first and last titles must differ.
