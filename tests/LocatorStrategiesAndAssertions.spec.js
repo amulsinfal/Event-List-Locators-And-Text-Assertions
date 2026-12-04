@@ -48,8 +48,8 @@ test('Verify filter actions, booking details', async ({ page }) => {
     const finalEventCost = eventCost.replace(/[$,]/g, "");
     console.log(`Event cost: ${finalEventCost}`);
     //Event Seats
-    const eventSeats = await matchingCard.getByText('seats left!').textContent();
-    const finalEventSeats = eventSeats.split(" ")[0];
+    const eventSeats = await matchingCard.getByText(/\d+ seats? (left!|available)/).textContent();
+    const finalEventSeats = Number(eventSeats.match(/\d+/)[0]);
     console.log(`Event Available seats: ${finalEventSeats}`);
 
     // Confirm the title is World Tech Summit, the price text contains $, 
@@ -65,7 +65,7 @@ test('Verify filter actions, booking details', async ({ page }) => {
     // and the price section matches the stored price text.
     await expect(page).toHaveURL(/events/)
     await expect(page.locator('h1').nth(0)).toHaveText(eventTitle)
-    await expect(page.getByText('seats')).toContainText(finalEventSeats)
+    await expect(page.getByText('seats')).toContainText(String(finalEventSeats))
     const costOnDetailsPage = await page.getByRole('paragraph').filter({ hasText: '$' }).textContent();
     const finalCostOnDetailsPage = costOnDetailsPage.replace(/[$,]/g, "");
     expect(finalCostOnDetailsPage).toEqual(finalEventCost);
