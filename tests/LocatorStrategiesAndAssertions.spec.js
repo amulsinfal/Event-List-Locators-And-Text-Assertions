@@ -5,7 +5,7 @@ test('Verify filter actions, booking details', async ({ page }) => {
 
     const email = process.env.EVENTHUB_EMAIL;
     const password = process.env.EVENTHUB_PASSWORD;
-    
+
     await page.goto('https://eventhub.rahulshettyacademy.com/login')
 
     // Sign in and open the Events page from Browse Events.
@@ -33,19 +33,22 @@ test('Verify filter actions, booking details', async ({ page }) => {
 
     // Work with the visible event cards: confirm at least one card matches, narrow to the card that shows World Tech Summit, and confirm exactly one match.
     const eventCard = page.getByTestId('event-card');
-    await expect(eventCard).toHaveCount(1);
-    await expect(eventCard.filter({ hasText: 'World Tech Summit' })).toBeVisible();
+    // Identifies specific card once i.e title 'World Tech Summit'
+    const matchingCard = eventCard.filter({ hasText: 'World Tech Summit' });
+
+    await expect(matchingCard).toHaveCount(1);
+    await expect(matchingCard).toBeVisible();
 
     // From that matching card, capture the event title, price text, and seats text.
     // Event Title
-    const eventTitle = await eventCard.locator('h3').textContent();
+    const eventTitle = await matchingCard.locator('h3').textContent();
     console.log(`Event title: ${eventTitle}`);
     // Event Cost
-    const eventCost = await eventCard.locator('p').textContent();
+    const eventCost = await matchingCard.locator('p').textContent();
     const finalEventCost = eventCost.replace(/[$,]/g, "");
     console.log(`Event cost: ${finalEventCost}`);
     //Event Seats
-    const eventSeats = await eventCard.getByText('seats left!').textContent();
+    const eventSeats = await matchingCard.getByText('seats left!').textContent();
     const finalEventSeats = eventSeats.split(" ")[0];
     console.log(`Event Available seats: ${finalEventSeats}`);
 
@@ -56,7 +59,7 @@ test('Verify filter actions, booking details', async ({ page }) => {
     expect(parseInt(finalEventSeats)).toBeGreaterThan(0);
 
     // From inside that same card only, open Book Now.
-    await eventCard.filter({ hasText: 'World Tech Summit' }).getByRole('link', { name: 'Book Now' }).click();
+    await matchingCard.getByRole('link', { name: 'Book Now' }).click();
 
     // Confirm the detail page URL contains /events/, the main heading matches the stored title, 
     // and the price section matches the stored price text.
