@@ -48,9 +48,19 @@ test('Verify filter actions, booking details', async ({ page }) => {
     const finalEventCost = eventCost.replace(/[$,]/g, "");
     console.log(`Event cost: ${finalEventCost}`);
     //Event Seats
-    const eventSeats = await matchingCard.getByText(/\d+ seats? (left!|available)/).textContent();
-    const finalEventSeats = Number(eventSeats.match(/\d+/)[0]);
-    console.log(`Event Available seats: ${finalEventSeats}`);
+    /**
+     * /\d+ seats? (left!|available)/: 
+     *      \d+ matches the digits eg: 1,23,432,..
+     *      seats? matches 'seat' or 'seats', ? at the end means last charater is optional.
+     *      (left!|available) matches left! or available
+     */ 
+    // const eventSeats = await matchingCard.getByText(/\d+ seats? (left!|available)/).textContent();
+    // const finalEventSeats = Number(eventSeats.match(/\d+/)[0]);
+    // console.log(`Event Available seats: ${finalEventSeats}`);
+
+    const eventSeats = await matchingCard.getByText(/seats?/).textContent(); // e.g: 3 seats left! or 1 seat left! or xxx seats available 
+    const finalEventSeats = eventSeats.split(' ')[0]  // e.g: splits text at space to return ['3', 'seats', 'left!'] and select '3' at index 0.
+    console.log(`Event Available seats: ${finalEventSeats}`);   // e.g: return '3'
 
     // Confirm the title is World Tech Summit, the price text contains $, 
     // and the available seat count parsed from the seats text is greater than 0.
